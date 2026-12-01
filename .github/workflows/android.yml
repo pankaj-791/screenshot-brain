@@ -64,6 +64,18 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Fail if the app asks for internet access
+        run: |
+          if [ ! -f permissions.txt ]; then
+            echo "No permission list, could not check."
+            exit 0
+          fi
+          if grep -q "android.permission.INTERNET" permissions.txt; then
+            echo "INTERNET permission is present. The app should not have it yet."
+            exit 1
+          fi
+          echo "NO INTERNET PERMISSION: OK"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
