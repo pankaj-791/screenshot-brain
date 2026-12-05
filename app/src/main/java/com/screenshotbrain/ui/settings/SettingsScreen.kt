@@ -39,9 +39,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 private const val POLICY_TEXT =
     "Screenshot Brain keeps everything it creates on this phone: the list of screenshots " +
         "you chose, the text it read from them, titles, notes, collections and reminders.\n\n" +
-        "It reads only the screenshots you pick with the photo picker. It does not upload " +
-        "your screenshots or their text anywhere. If an online AI feature is added in the " +
-        "future, it will ask for your permission before sending anything.\n\n" +
+        "It reads only the screenshots you pick with the photo picker. The app has no " +
+        "internet permission, so Android itself stops it from sending anything online. If " +
+        "an online feature is added in the future, the app will say so and ask for your " +
+        "permission first.\n\n" +
         "You can export your data, or delete all of it, from Settings. Deleting never " +
         "touches your original photos.\n\n" +
         "This is a plain-language summary, not a legal document. A full privacy policy " +
