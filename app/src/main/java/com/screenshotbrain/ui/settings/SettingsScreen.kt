@@ -116,8 +116,8 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
             SettingsSection("Privacy") {
                 SettingsRow(
                     "Stays on your phone",
-                    "Screenshots are read on this device. This version has no feature " +
-                        "that uploads your screenshots or text."
+                    "Screenshots are read on this device. The app has no internet " +
+                        "permission, so Android itself stops it from sending anything online."
                 )
                 SettingsRow(
                     "Minimal access",
