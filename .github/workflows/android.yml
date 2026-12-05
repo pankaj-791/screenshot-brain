@@ -2,7 +2,7 @@ name: Android Build
 
 on:
   push:
-        branches: [ '**' ]
+    branches: [ '**' ]
   workflow_dispatch:
 
 jobs:
@@ -18,10 +18,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Set up Gradle 8.7
+      - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: 8.7
+          gradle-version: 8.13
 
       - name: Use the fixed debug signing key
         run: |
@@ -75,6 +75,36 @@ jobs:
             exit 1
           fi
           echo "NO INTERNET PERMISSION: OK"
+
+      - name: Report 16 KB page alignment of native libraries (report only)
+        run: |
+          python3 - <<'PY'
+          import zipfile, struct
+          apk = "app/build/outputs/apk/debug/app-debug.apk"
+          bad = 0
+          with zipfile.ZipFile(apk) as z:
+              for info in z.infolist():
+                  name = info.filename
+                  if not name.endswith(".so"):
+                      continue
+                  if "arm64-v8a" not in name and "x86_64" not in name:
+                      continue
+                  data = z.read(name)
+                  if data[:4] != b"\x7fELF" or data[4] != 2:
+                      continue
+                  phoff = struct.unpack_from("<Q", data, 32)[0]
+                  phentsize, phnum = struct.unpack_from("<HH", data, 54)
+                  aligns = []
+                  for i in range(phnum):
+                      off = phoff + i * phentsize
+                      if struct.unpack_from("<I", data, off)[0] == 1:
+                          aligns.append(struct.unpack_from("<Q", data, off + 48)[0])
+                  ok = bool(aligns) and min(aligns) >= 16384
+                  print(("ALIGNED   " if ok else "UNALIGNED ") + name + " " + str(aligns))
+                  if not ok:
+                      bad += 1
+          print("Native libraries not yet 16 KB ready:", bad)
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
