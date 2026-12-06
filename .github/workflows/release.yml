@@ -1,0 +1,54 @@
+name: Release build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.13
+
+      - name: Prepare the upload key if one exists
+        env:
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$UPLOAD_KEYSTORE_B64" ]; then
+            echo "$UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+            echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$UPLOAD_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=$UPLOAD_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$UPLOAD_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Upload key found: the bundle will be SIGNED."
+          else
+            echo "No upload key yet: the bundle will be UNSIGNED. That proves the release build works, but Play will not accept it."
+          fi
+
+      - name: Build the release bundle
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle bundleRelease --stacktrace
+
+      - name: Show what was built
+        run: ls -la app/build/outputs/bundle/release/
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-brain-release-bundle
+          path: app/build/outputs/bundle/release/*.aab
