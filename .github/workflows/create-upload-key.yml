@@ -1,0 +1,41 @@
+name: Create upload key (run once)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  create-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse to replace an existing key
+        env:
+          GH_TOKEN: ${{ secrets.SETUP_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "SETUP_TOKEN is missing. Add it as a repository secret first."
+            exit 1
+          fi
+          EXISTING=$(gh secret list --repo "${{ github.repository }}" || true)
+          if echo "$EXISTING" | grep -q "UPLOAD_KEYSTORE_B64"; then
+            echo "An upload key already exists. Refusing to replace it."
+            exit 1
+          fi
+
+      - name: Create the key and store it as secrets
+        env:
+          GH_TOKEN: ${{ secrets.SETUP_TOKEN }}
+        run: |
+          PASS=$(openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 28)
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -keystore upload.p12 -storetype PKCS12 \
+            -storepass "$PASS" -keypass "$PASS" -alias upload \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Screenshot Brain Upload, O=Screenshot Brain, C=IN"
+          B64=$(base64 -w0 upload.p12)
+          echo "::add-mask::$B64"
+          gh secret set UPLOAD_KEYSTORE_B64 --repo "${{ github.repository }}" --body "$B64"
+          gh secret set UPLOAD_STORE_PASSWORD --repo "${{ github.repository }}" --body "$PASS"
+          gh secret set UPLOAD_KEY_PASSWORD --repo "${{ github.repository }}" --body "$PASS"
+          gh secret set UPLOAD_KEY_ALIAS --repo "${{ github.repository }}" --body "upload"
+          echo "Key created and stored as secrets. Public fingerprint:"
+          keytool -list -keystore upload.p12 -storetype PKCS12 -storepass "$PASS" | grep -i fingerprint || true
