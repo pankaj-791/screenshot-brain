@@ -44,6 +44,18 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: gradle bundleRelease --stacktrace
 
+      - name: Verify the bundle is signed
+        run: |
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
+          if keytool -printcert -jarfile "$AAB" > cert.txt 2>&1; then
+            grep -E "Owner|SHA256" cert.txt
+            echo "BUNDLE IS SIGNED"
+          else
+            cat cert.txt
+            echo "BUNDLE IS NOT SIGNED"
+            exit 1
+          fi
+
       - name: Show what was built
         run: ls -la app/build/outputs/bundle/release/
 
