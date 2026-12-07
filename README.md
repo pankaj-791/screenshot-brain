@@ -80,3 +80,4 @@ Room, currently version 6. Every schema change needs a migration in AppDatabase.
 ## License
 
 Not chosen yet.
+
